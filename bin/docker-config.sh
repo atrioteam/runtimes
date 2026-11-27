@@ -562,8 +562,11 @@ if [ -n "$BOOTSTRAP" ]; then
     fi
     echo "Verifica il resto del .env (porte COMPOSE_*_PORT se hai altri progetti attivi, DB_PASSWORD...)."
     echo
+    # porta host del web server (es. 8080 da COMPOSE_WEB_PORT=8080:80)
+    WEB_PORT=$(env_get COMPOSE_WEB_PORT | cut -d: -f1)
     echo "Con il proxy di runtimes (proxy/) il sito è su http(s)://$PROJECT.localhost: dopo il primo avvio"
     echo "dei container rigenera il certificato https con $RUNTIMES_DIR/proxy/cert.sh"
+    echo "Senza proxy (es. su mac) il sito è su http://localhost:${WEB_PORT:-<porta>} (porta host di COMPOSE_WEB_PORT)."
 fi
 
 echo

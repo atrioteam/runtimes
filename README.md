@@ -132,6 +132,12 @@ cd ~/Progetti/dev/runtimes/proxy && docker compose up -d     # riparte da solo a
 Con l'applicazione dietro al proxy in https, il framework deve fidarsi degli header `X-Forwarded-*`
 (Laravel: `trustProxies(at: '*')` in `bootstrap/app.php`) e `APP_URL` va impostato a `https://<progetto>.localhost`.
 
+Il proxy è facoltativo (su mac, per esempio, non funziona: usa la rete dell'host, che con Docker Desktop
+è quella della VM). Senza proxy i servizi restano raggiungibili sulle porte del `.env`:
+sito su `http://localhost:<porta di COMPOSE_WEB_PORT>`, phpMyAdmin su `COMPOSE_PHPMYADMIN_PORT`,
+Mailhog su `COMPOSE_SMTP_PORT_2`. In questo caso `APP_URL` va impostato a `http://localhost:<porta>`
+e i progetti attivi contemporaneamente devono usare porte diverse.
+
 ## Storico Docker Hub (`sirfaenor/dev-php`)
 
 Le immagini precedenti, solo amd64, restano su Docker Hub e non vengono più aggiornate.
