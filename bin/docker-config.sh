@@ -50,6 +50,8 @@ RUNTIMES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATES_DIR="$RUNTIMES_DIR/templates"
 FRAMEWORKS_DIR="$RUNTIMES_DIR/frameworks"
 # provenienza dei template, indicata nei file generati (il wrapper passa repo@commit)
+# (valorizzata dal wrapper quando runtimes è una copia temporanea scaricata da github)
+RUNTIMES_SOURCE_SET="$RUNTIMES_SOURCE"
 RUNTIMES_SOURCE="${RUNTIMES_SOURCE:-copia locale $RUNTIMES_DIR}"
 
 # versioni proposte
@@ -562,10 +564,16 @@ if [ -n "$BOOTSTRAP" ]; then
     fi
     echo "Verifica il resto del .env (porte COMPOSE_*_PORT se hai altri progetti attivi, DB_PASSWORD...)."
     echo
+    # con il wrapper del progetto runtimes è una copia temporanea: si indica il percorso generico
+    if [ -n "$RUNTIMES_SOURCE_SET" ]; then
+        CERT_SH="<copia locale di atrioteam/runtimes>/proxy/cert.sh"
+    else
+        CERT_SH="$RUNTIMES_DIR/proxy/cert.sh"
+    fi
     # porta host del web server (es. 8080 da COMPOSE_WEB_PORT=8080:80)
     WEB_PORT=$(env_get COMPOSE_WEB_PORT | cut -d: -f1)
     echo "Con il proxy di runtimes (proxy/) il sito è su http(s)://$PROJECT.localhost: dopo il primo avvio"
-    echo "dei container rigenera il certificato https con $RUNTIMES_DIR/proxy/cert.sh"
+    echo "dei container rigenera il certificato https con $CERT_SH"
     echo "Senza proxy (es. su mac) il sito è su http://localhost:${WEB_PORT:-<porta>} (porta host di COMPOSE_WEB_PORT)."
 fi
 
