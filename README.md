@@ -58,28 +58,79 @@ Build locale di prova (solo l'architettura dell'host, senza push):
 docker build -t dev-php-test:8.4-fpm dev-php/8.4/fpm
 ```
 
-## Template dei progetti
+## Configurazione docker dei progetti
 
-`templates/` contiene i file docker dei progetti, usati da `.setup/docker.sh` del progetto base
-(atrioteam/base), che scarica questo repo e genera i file nel progetto:
+`bin/docker-config.sh` configura l'ambiente docker di un progetto PHP: chiede web server (apache | nginx),
+versione di PHP, database (mysql | mariadb, con versione) e se abilitare un database di testing,
+poi genera i file docker dai template in `templates/` e aggiorna il `.env`.
+Va eseguito dalla root del progetto, nella shell host:
+
+```bash
+~/Progetti/dev/runtimes/bin/docker-config.sh [--framework=laravel|symfony|none]
+```
+
+Nei progetti si usa di solito un wrapper (es. `.setup/docker.sh` di atrioteam/base) che scarica
+questo repo a ogni esecuzione ed esegue lo script:
+
+```bash
+./.setup/docker.sh                                          # branch master
+RUNTIMES_REF=<branch|tag|commit> ./.setup/docker.sh         # altra versione
+RUNTIMES_DIR=~/Progetti/dev/runtimes ./.setup/docker.sh     # copia locale (per provare modifiche)
+```
+
+### File generati
 
 | Template | File generato nel progetto |
 |---|---|
-| `templates/<apache\|nginx>/docker-compose.yaml` | `docker-compose.yaml` |
-| `templates/<apache\|nginx>/web.dockerfile` | `docker/provision/web.dockerfile` |
+| `templates/<apache\|nginx>/docker-compose.yaml` | `docker-compose.yaml` (rigenerato da zero) |
+| `templates/<apache\|nginx>/web.dockerfile` | `docker/provision/web.dockerfile` (rigenerato da zero) |
 | `templates/nginx/default.conf` | `docker/nginx/default.conf` (solo nginx) |
 | `templates/provision/*` | `docker/provision/*` (sovrascritti se diversi) |
 | `templates/php/php.ini` | `docker/php/php.ini` (solo se manca) |
+| `templates/env/docker.env` | default delle variabili usate da `docker-compose.yaml` mancanti nel `.env` (dopo `.env.example`) |
 
 Segnaposto: `{{PHP_VERSION}}`, `{{DB_ENGINE}}` (mysql | mariadb), `{{DB_VERSION}}`.
 
-`docker.sh` usa di default il branch `master`; per un altro branch, tag o commit, o per provare
-modifiche locali ai template:
+Al bootstrap (`.env` mancante o senza `COMPOSE_PROJECT_NAME`) chiede il nome del progetto e imposta
+`COMPOSE_PROJECT_NAME`, `COMPOSE_LABELS`, `COMPOSE_PMA_LABELS`, `DB_DATABASE`, `DB_USERNAME`
+(e `GH_AUTH_TOKEN`, se il `.env` non è versionato). Il `.env` mancante viene creato da `.env.example`.
+
+### Framework
+
+Le parti specifiche dell'applicazione sono in `frameworks/<framework>.sh` (interfaccia descritta in
+`bin/docker-config.sh`). Il framework viene rilevato in automatico: `artisan` → laravel,
+`bin/console` o `symfony.lock` → symfony, altrimenti none.
+
+| | laravel | symfony | none |
+|---|---|---|---|
+| `.env` | `APP_NAME` (bootstrap), `DB_CONNECTION`, `DB_HOST` | `DATABASE_URL` verso il container db | solo variabili di docker |
+| db di testing | `TESTING_DB_*` (utente `test`), connessione `testing` in `phpunit.xml` | `<DB_DATABASE>_test` con lo stesso utente (suffisso `_test` di Doctrine) | `<DB_DATABASE>_test` con lo stesso utente |
+| `GH_AUTH_TOKEN` | chiesto e scritto nel `.env` | da esportare nella shell (`.env` versionato) | chiesto e scritto nel `.env` |
+| note finali | Livewire/Marvin con nginx | variabili di docker nel `.env` versionato | |
+
+Con Symfony le variabili di docker finiscono nel `.env` versionato, perché docker compose non legge `.env.local`;
+i valori personali (porte, token) si esportano nella shell, che ha la precedenza sul `.env`.
+
+## Proxy locale (http e https)
+
+`proxy/` contiene il reverse proxy (traefik) condiviso da tutti i progetti: instrada `<progetto>.localhost`,
+`db.<progetto>.localhost` e `mail.<progetto>.localhost` ai container in base alle label generate da
+`docker-config.sh` (`COMPOSE_LABELS`, `COMPOSE_PMA_LABELS`), sia in http sia in https.
+I domini `*.localhost` puntano già a `127.0.0.1`: non serve nessuna configurazione DNS.
+
+Setup, una volta sola:
 
 ```bash
-RUNTIMES_REF=<branch|tag|commit> ./.setup/docker.sh
-RUNTIMES_DIR=~/Progetti/dev/runtimes ./.setup/docker.sh
+sudo apt install mkcert libnss3-tools && mkcert -install    # CA locale nel sistema e nei browser
+cd ~/Progetti/dev/runtimes/proxy && docker compose up -d     # riparte da solo al boot
+./cert.sh
 ```
+
+`cert.sh` genera con mkcert un certificato per tutti gli host `*.localhost` presenti nelle label dei container
+(anche fermi): va rieseguito dopo il primo `docker compose up` di un nuovo progetto. Dashboard su http://traefik.localhost.
+
+Con l'applicazione dietro al proxy in https, il framework deve fidarsi degli header `X-Forwarded-*`
+(Laravel: `trustProxies(at: '*')` in `bootstrap/app.php`) e `APP_URL` va impostato a `https://<progetto>.localhost`.
 
 ## Storico Docker Hub (`sirfaenor/dev-php`)
 

@@ -1,0 +1,8 @@
+# certificato usato per tutti gli host in https, generato da cert.sh
+# (local.pem e local-key.pem non sono versionati)
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/dynamic/local.pem
+        keyFile: /etc/traefik/dynamic/local-key.pem

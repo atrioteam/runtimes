@@ -1,0 +1,6 @@
+# dashboard di traefik su traefik.localhost
+http:
+  routers:
+    dashboard:
+      rule: Host(`traefik.localhost`)
+      service: api@internal

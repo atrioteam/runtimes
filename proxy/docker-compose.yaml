@@ -1,0 +1,37 @@
+#
+# reverse proxy condiviso dai progetti in locale (traefik)
+#
+# instrada <progetto>.localhost, db.<progetto>.localhost, mail.<progetto>.localhost
+# ai container dei progetti, in base alle label generate da bin/docker-config.sh,
+# sia in http (porta 80) sia in https (porta 443, certificato di mkcert generato da cert.sh)
+#
+# avvio, una volta sola (riparte da solo al boot):
+#   docker compose up -d
+#
+# dashboard su http://traefik.localhost
+#
+
+name: proxy
+
+services:
+  traefik:
+    container_name: proxy_traefik
+    image: traefik:v3.5
+    restart: unless-stopped
+    # rete dell'host: raggiunge i container di tutti i progetti, qualunque sia la loro rete
+    network_mode: host
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      # tls su tutti i router della porta 443, senza label dedicate nei progetti
+      - --entrypoints.websecure.http.tls=true
+      - --providers.docker=true
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --api.dashboard=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+    labels:
+      # il container non ha porte (rete dell'host): la dashboard è definita in dynamic/dashboard.yaml
+      - "traefik.enable=false"
