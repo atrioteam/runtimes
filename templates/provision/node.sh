@@ -19,15 +19,17 @@ npm install
 # remove vite hot file on start
 rm public/hot || true
 
-# vite mode, watch vs dev
+# vite mode, watch vs dev (COMPOSE_VITE_MODE nel .env; se manca: dev)
+VITE_MODE="${VITE_MODE:-dev}"
 echo "Vite is going to run in $VITE_MODE mode"
 
-if [ $VITE_MODE == 'watch' ]; then
+if [ "$VITE_MODE" == 'watch' ]; then
     npm run watch &
-fi
-
-if [ $VITE_MODE == 'dev' ]; then
+elif [ "$VITE_MODE" == 'dev' ]; then
     npm run dev &
+else
+    echo "VITE_MODE non valido: '$VITE_MODE' (valori ammessi: dev, watch)" >&2
+    exit 1
 fi
 
 
