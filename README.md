@@ -115,6 +115,24 @@ Le parti specifiche dell'applicazione sono in `frameworks/<framework>.sh` (inter
 Con Symfony le variabili di docker finiscono nel `.env` versionato, perché docker compose non legge `.env.local`;
 i valori personali (porte, token) si esportano nella shell, che ha la precedenza sul `.env`.
 
+## PHPStan e php-cs-fixer (Laravel)
+
+`bin/php-quality.sh` configura l'analisi statica e il formatter in un progetto Laravel con docker compose,
+con i container avviati (servizio PHP `web`, altro nome: `PHP_SERVICE=<servizio>`):
+
+```bash
+~/Progetti/dev/runtimes/bin/php-quality.sh
+```
+
+- installa nel container i pacchetti che mancano: `larastan/larastan`, `friendsofphp/php-cs-fixer`;
+- copia `templates/quality/laravel/phpstan.neon.dist` e `.php-cs-fixer.dist.php` (le configurazioni di
+  base.atrio), solo se il progetto non ne ha già una (anche `phpstan.neon`, `phpstan.dist.neon`, `.php-cs-fixer.php`);
+- genera `phpstan-baseline.neon` se manca: gli errori già presenti non vengono segnalati, quelli nuovi sì;
+- aggiunge al `.gitignore` `.php-cs-fixer.cache` e `/phpstan.neon` (configurazione locale), se non già ignorati.
+
+Non sovrascrive nulla e si può rilanciare. Le configurazioni degli editor (es. template Zed laravel-docker)
+eseguono PHPStan e php-cs-fixer nel container con questi file.
+
 ## Proxy locale (http e https)
 
 `proxy/` contiene il reverse proxy (traefik) condiviso da tutti i progetti: instrada `<progetto>.localhost`,

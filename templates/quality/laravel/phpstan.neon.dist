@@ -1,0 +1,25 @@
+includes:
+
+    - ./vendor/larastan/larastan/extension.neon
+    - ./vendor/phpstan/phpstan/conf/bleedingEdge.neon
+    # include baseline
+    - phpstan-baseline.neon
+
+parameters:
+
+    paths:
+        - app
+
+    level: 7
+
+    ignoreErrors:
+
+    excludePaths:
+        # exclude from analyse but keep for discovering symbols
+        analyse:
+            - ./vendor/*
+            - ./tests/**
+        # exclude both from analyse and discovering symbols
+        analyseAndScan:
+            - _ide_helper.php (?)
+
