@@ -87,6 +87,7 @@ RUNTIMES_DIR=~/Progetti/dev/runtimes ./.setup/docker.sh     # copia locale (per 
 | `templates/nginx/default.conf` | `docker/nginx/default.conf` (solo nginx) |
 | `templates/provision/*` | `docker/provision/*` (sovrascritti se diversi) |
 | `templates/php/php.ini` | `docker/php/php.ini` (solo se manca) |
+| — | `docker/.gitignore`: aggiunge `/data` (dati del db) e `/php/php.ini` (personale) se git non li ignora già |
 | `templates/env/docker.env` | default delle variabili usate da `docker-compose.yaml` mancanti nel `.env` (dopo `.env.example`) |
 
 Segnaposto: `{{PHP_VERSION}}`, `{{DB_ENGINE}}` (mysql | mariadb), `{{DB_VERSION}}`.

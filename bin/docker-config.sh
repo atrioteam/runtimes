@@ -474,6 +474,20 @@ if [ ! -e "$PHP_INI" ]; then
     PHP_INI_CREATED=1
 fi
 
+# dati del db e php.ini personale fuori da git: le regole che mancano vengono aggiunte a docker/.gitignore
+# (quelle già presenti altrove, es. nel .gitignore della root, restano valide)
+DOCKER_GITIGNORE="$ROOT/docker/.gitignore"
+DOCKER_GITIGNORE_ADDED=()
+if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    for rule in "/data:docker/data/mysql" "/php/php.ini:docker/php/php.ini"; do
+        git -C "$ROOT" check-ignore -q "${rule#*:}" && continue
+        mkdir -p "$(dirname "$DOCKER_GITIGNORE")"
+        [ -s "$DOCKER_GITIGNORE" ] && [ -n "$(tail -c1 "$DOCKER_GITIGNORE")" ] && echo >> "$DOCKER_GITIGNORE"
+        echo "${rule%%:*}" >> "$DOCKER_GITIGNORE"
+        DOCKER_GITIGNORE_ADDED+=("${rule%%:*}")
+    done
+fi
+
 
 ###################################################################
 # docker-compose.yaml
@@ -561,6 +575,7 @@ echo "  - docker/provision/web.dockerfile"
 [ "$SERVER" = nginx ] && echo "  - docker/nginx/default.conf"
 [ ${#PROVISION_CHANGES[@]} -gt 0 ] && printf '  - %s (allineato a runtimes)\n' "${PROVISION_CHANGES[@]}"
 [ -n "$PHP_INI_CREATED" ] && echo "  - docker/php/php.ini (creato)"
+[ ${#DOCKER_GITIGNORE_ADDED[@]} -gt 0 ] && echo "  - docker/.gitignore (aggiunte: ${DOCKER_GITIGNORE_ADDED[*]})"
 [ ${#FILE_CHANGES[@]} -gt 0 ] && printf '  - %s\n' "${FILE_CHANGES[@]}"
 
 echo
