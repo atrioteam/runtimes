@@ -30,7 +30,8 @@
 # o senza COMPOSE_PROJECT_NAME) chiede il nome del progetto e imposta COMPOSE_PROJECT_NAME,
 # COMPOSE_LABELS, COMPOSE_PMA_LABELS, DB_DATABASE, DB_USERNAME (e GH_AUTH_TOKEN, se il .env non è versionato).
 # Aggiunge le variabili usate da docker-compose.yaml che mancano, copiandole da .env.example
-# o da templates/env/docker.env.
+# o da templates/env/docker.env. Le variabili usate più in alto come ${...} vengono spostate prima del
+# primo utilizzo (docker compose e Laravel leggono il .env dall'alto).
 #
 
 # exit on error
@@ -196,6 +197,25 @@ env_append() {
         printf '\n%s\n' "$ENV_APPEND_HEADER" >> "$ENV_FILE"
     fi
     echo "$1" >> "$ENV_FILE"
+}
+
+# sposta le variabili definite dopo una riga che le usa (es. COMPOSE_PROJECT_NAME aggiunta in fondo
+# e DB_HOST=${COMPOSE_PROJECT_NAME}_db più in alto) subito prima del primo utilizzo:
+# docker compose e Laravel leggono il .env dall'alto e non risolverebbero il riferimento
+env_hoist() {
+    local key def ref tmp
+    for key in $(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' "$ENV_FILE" | tr -d '=' | sort -u); do
+        def=$(grep -n -m1 -E "^$key=" "$ENV_FILE" | cut -d: -f1)
+        # primo utilizzo come ${KEY}, escluse le righe di commento
+        ref=$(grep -n -m1 -E "^[^#]*\\\$\{$key\}" "$ENV_FILE" | cut -d: -f1)
+        [ -n "$ref" ] && [ "$ref" -lt "$def" ] || continue
+        tmp=$(mktemp)
+        D="$def" R="$ref" L="$(sed -n "${def}p" "$ENV_FILE")" \
+            awk 'NR == ENVIRON["D"] { next } NR == ENVIRON["R"] { print ENVIRON["L"] } { print }' "$ENV_FILE" > "$tmp"
+        cat "$tmp" > "$ENV_FILE"
+        rm -f "$tmp"
+        ENV_CHANGES+=("$key: spostata prima della riga che la usa")
+    done
 }
 
 # versioni php disponibili per l'immagine dev-php nella variante indicata (apache | fpm),
@@ -522,6 +542,9 @@ if [ "$TESTING" = si ]; then
 else
     [ -z "$(env_get TESTING_DB_DATABASE)" ] || env_set TESTING_DB_DATABASE ""
 fi
+
+# riferimenti ${...} a variabili definite più in basso
+env_hoist
 
 # altri file dell'applicazione
 fw_files

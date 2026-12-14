@@ -94,6 +94,9 @@ Segnaposto: `{{PHP_VERSION}}`, `{{DB_ENGINE}}` (mysql | mariadb), `{{DB_VERSION}
 Al bootstrap (`.env` mancante o senza `COMPOSE_PROJECT_NAME`) chiede il nome del progetto e imposta
 `COMPOSE_PROJECT_NAME`, `COMPOSE_LABELS`, `COMPOSE_PMA_LABELS`, `DB_DATABASE`, `DB_USERNAME`
 (e `GH_AUTH_TOKEN`, se il `.env` non è versionato). Il `.env` mancante viene creato da `.env.example`.
+Le variabili nuove finiscono in fondo al `.env`; quelle usate più in alto come `${...}` (es.
+`DB_HOST=${COMPOSE_PROJECT_NAME}_db`) vengono spostate prima del primo utilizzo, perché docker compose
+e Laravel leggono il file dall'alto e non risolverebbero il riferimento.
 
 ### Framework
 
